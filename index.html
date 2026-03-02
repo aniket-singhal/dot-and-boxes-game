@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dots & Boxes</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --card: #0f3460;
+    --accent: #e94560;
+    --gold: #f5a623;
+    --dot: #ffffff;
+    --line-hover: rgba(255,255,255,0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    overflow: hidden;
+    color: white;
+  }
+
+  /* ─── LOADING SCREEN ─── */
+  #loading-screen {
+    position: fixed; inset: 0;
+    background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 50%, #1a1a2e 100%);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 1000;
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  #loading-screen.fade-out { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+  .load-logo {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(3rem, 8vw, 6rem);
+    background: linear-gradient(135deg, #e94560, #f5a623);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 16px;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+  .load-sub { color: rgba(255,255,255,0.5); font-size: 1rem; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 60px; }
+
+  .dot-loader {
+    display: grid;
+    grid-template-columns: repeat(5, 16px);
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+  .dot-loader span {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: dotBounce 1.2s ease-in-out infinite;
+  }
+  .dot-loader span:nth-child(2) { animation-delay: 0.1s; background: #e94560; }
+  .dot-loader span:nth-child(3) { animation-delay: 0.2s; background: #4ecdc4; }
+  .dot-loader span:nth-child(4) { animation-delay: 0.3s; background: #f5a623; }
+  .dot-loader span:nth-child(5) { animation-delay: 0.4s; background: #a29bfe; }
+  .dot-loader span:nth-child(6) { animation-delay: 0.15s; }
+  .dot-loader span:nth-child(7) { animation-delay: 0.25s; background: #4ecdc4; }
+  .dot-loader span:nth-child(8) { animation-delay: 0.35s; background: #f5a623; }
+  .dot-loader span:nth-child(9) { animation-delay: 0.45s; background: #a29bfe; }
+  .dot-loader span:nth-child(10) { animation-delay: 0.55s; }
+  .dot-loader span:nth-child(11) { animation-delay: 0.2s; background: #4ecdc4; }
+  .dot-loader span:nth-child(12) { animation-delay: 0.3s; background: #f5a623; }
+  .dot-loader span:nth-child(13) { animation-delay: 0.4s; background: #a29bfe; }
+  .dot-loader span:nth-child(14) { animation-delay: 0.5s; }
+  .dot-loader span:nth-child(15) { animation-delay: 0.6s; background: #4ecdc4; }
+
+  .load-bar-wrap {
+    width: 280px; height: 6px;
+    background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;
+  }
+  .load-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #e94560, #f5a623);
+    border-radius: 3px;
+    animation: loadFill 2.5s ease-out forwards;
+  }
+
+  @keyframes dotBounce {
+    0%, 60%, 100% { transform: scale(1); opacity: 0.4; }
+    30% { transform: scale(1.6); opacity: 1; }
+  }
+  @keyframes loadFill { to { width: 100%; } }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+  /* ─── SCREENS ─── */
+  .screen {
+    position: fixed; inset: 0;
+    display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);
+    overflow-y: auto;
+  }
+  .screen.active { display: flex; animation: screenIn 0.5s ease; }
+  @keyframes screenIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+  /* ─── INTRO SCREEN ─── */
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    background: linear-gradient(135deg, #e94560, #f5a623);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .game-tagline {
+    color: rgba(255,255,255,0.4);
+    font-size: 0.85rem; letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 40px;
+  }
+
+  .mode-cards {
+    display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .mode-card {
+    width: 200px; padding: 30px 20px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    cursor: pointer; text-align: center;
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .mode-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.03));
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .mode-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(233,69,96,0.3); }
+  .mode-card:hover::before { opacity: 1; }
+  .mode-card.selected { border-color: var(--accent); background: rgba(233,69,96,0.15); }
+  .mode-icon { font-size: 3rem; margin-bottom: 12px; }
+  .mode-name { font-family: 'Fredoka One', cursive; font-size: 1.3rem; margin-bottom: 6px; }
+  .mode-desc { font-size: 0.8rem; color: rgba(255,255,255,0.5); }
+
+  /* ─── CONFIG PANELS ─── */
+  .config-panel {
+    width: 100%; max-width: 500px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 30px; margin-top: 10px;
+    animation: screenIn 0.4s ease;
+  }
+  .panel-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem; margin-bottom: 20px;
+    color: var(--gold);
+  }
+
+  .difficulty-btns { display: flex; gap: 12px; }
+  .diff-btn {
+    flex: 1; padding: 14px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px; background: transparent;
+    color: white; font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: all 0.3s;
+  }
+  .diff-btn:hover { border-color: var(--accent); background: rgba(233,69,96,0.1); }
+  .diff-btn.selected { border-color: var(--accent); background: rgba(233,69,96,0.2); color: #f5a623; }
+
+  .player-count-btns { display: flex; gap: 10px; }
+  .pc-btn {
+    width: 54px; height: 54px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 12px; background: transparent;
+    color: white; font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem; cursor: pointer; transition: all 0.3s;
+  }
+  .pc-btn:hover { border-color: var(--accent); }
+  .pc-btn.selected { border-color: var(--accent); background: rgba(233,69,96,0.2); }
+
+  .player-inputs { display: flex; flex-direction: column; gap: 14px; margin-top: 16px; }
+  .player-input-row {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px; padding: 10px 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .player-dot {
+    width: 20px; height: 20px; border-radius: 50%;
+    flex-shrink: 0; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.3);
+    transition: transform 0.2s;
+  }
+  .player-dot:hover { transform: scale(1.2); }
+  .player-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem; color: rgba(255,255,255,0.5);
+    min-width: 28px;
+  }
+  .player-name-input {
+    flex: 1; background: transparent;
+    border: none; outline: none;
+    color: white; font-family: 'Nunito', sans-serif;
+    font-size: 1rem; font-weight: 600;
+  }
+  .player-name-input::placeholder { color: rgba(255,255,255,0.25); }
+
+  .color-picker-popup {
+    display: none; position: fixed; z-index: 200;
+    background: #1a1a2e; border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 12px; padding: 14px; gap: 8px;
+    flex-wrap: wrap; width: 176px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .color-picker-popup.show { display: flex; }
+  .cp-swatch {
+    width: 32px; height: 32px; border-radius: 8px;
+    cursor: pointer; border: 2px solid transparent;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .cp-swatch:hover { transform: scale(1.2); border-color: white; }
+
+  .grid-select { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 0; }
+  .grid-btn {
+    padding: 8px 16px;
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 10px; background: transparent;
+    color: rgba(255,255,255,0.7); font-family: 'Nunito', sans-serif;
+    font-weight: 700; font-size: 0.85rem; cursor: pointer;
+    transition: all 0.3s;
+  }
+  .grid-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .grid-btn.selected { border-color: var(--gold); background: rgba(245,166,35,0.15); color: var(--gold); }
+
+  .section-label {
+    font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px;
+    color: rgba(255,255,255,0.4); margin-bottom: 10px;
+  }
+  .section { margin-bottom: 20px; }
+
+  .start-btn {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    border: none; border-radius: 14px;
+    color: white; font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem; cursor: pointer;
+    transition: all 0.3s; letter-spacing: 1px;
+    margin-top: 10px;
+  }
+  .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(233,69,96,0.5); }
+  .start-btn:active { transform: translateY(0); }
+
+  /* ─── GAME SCREEN ─── */
+  #game-screen {
+    padding: 10px;
+    justify-content: flex-start;
+    padding-top: 10px;
+  }
+
+  .game-header {
+    width: 100%; max-width: 700px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .game-logo {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, #e94560, #f5a623);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .back-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px; color: white;
+    padding: 8px 16px; cursor: pointer;
+    font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.15); }
+
+  /* Score bar */
+  .score-bar {
+    width: 100%; max-width: 700px;
+    display: flex; gap: 8px; margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .score-card {
+    flex: 1; min-width: 100px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 14px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 10px;
+    transition: all 0.3s;
+  }
+  .score-card.active-turn {
+    border-color: var(--player-color, var(--accent));
+    background: rgba(255,255,255,0.1);
+    box-shadow: 0 0 20px var(--player-glow, rgba(233,69,96,0.3));
+  }
+  .score-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    color: white;
+  }
+  .score-info { flex: 1; min-width: 0; }
+  .score-name {
+    font-weight: 800; font-size: 0.85rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .score-num {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.5rem; line-height: 1;
+  }
+  .turn-indicator {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--player-color, transparent);
+    animation: turnPulse 1s ease-in-out infinite;
+    opacity: 0;
+  }
+  .score-card.active-turn .turn-indicator { opacity: 1; }
+  @keyframes turnPulse { 0%,100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.5); opacity: 1; } }
+
+  /* Game canvas area */
+  .game-canvas-wrap {
+    position: relative;
+    touch-action: none;
+  }
+  canvas#gameCanvas {
+    display: block;
+    border-radius: 12px;
+  }
+
+  /* Turn banner */
+  .turn-banner {
+    width: 100%; max-width: 700px;
+    text-align: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem; letter-spacing: 1px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 10px;
+    height: 24px;
+  }
+
+  /* ─── WIN MODAL ─── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8); backdrop-filter: blur(8px);
+    z-index: 500; align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; animation: screenIn 0.4s ease; }
+  .modal-box {
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 24px; padding: 40px;
+    text-align: center; max-width: 360px; width: 90%;
+    position: relative; overflow: hidden;
+  }
+  .modal-box::before {
+    content: ''; position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,166,35,0.2), transparent 70%);
+  }
+  .win-trophy { font-size: 5rem; margin-bottom: 10px; animation: trophyBounce 0.6s ease; }
+  @keyframes trophyBounce { 0% { transform: scale(0) rotate(-10deg); } 70% { transform: scale(1.2) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
+  .win-label { color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 3px; font-size: 0.75rem; margin-bottom: 6px; }
+  .win-name { font-family: 'Fredoka One', cursive; font-size: 2.5rem; margin-bottom: 20px; }
+  .win-scores { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+  .win-score-row {
+    display: flex; align-items: center; gap: 12px;
+    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 10px 14px;
+  }
+  .win-dot { width: 16px; height: 16px; border-radius: 50%; }
+  .win-pname { flex: 1; text-align: left; font-weight: 700; font-size: 0.9rem; }
+  .win-pscore { font-family: 'Fredoka One', cursive; font-size: 1.3rem; }
+  .modal-btns { display: flex; gap: 12px; }
+  .modal-btn {
+    flex: 1; padding: 14px;
+    border: 2px solid rgba(255,255,255,0.2); border-radius: 12px;
+    background: transparent; color: white;
+    font-family: 'Fredoka One', cursive; font-size: 1rem;
+    cursor: pointer; transition: all 0.3s;
+  }
+  .modal-btn.primary {
+    background: linear-gradient(135deg, #e94560, #c0392b);
+    border-color: transparent;
+  }
+  .modal-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+
+  /* confetti */
+  .confetti-piece {
+    position: fixed; width: 10px; height: 10px;
+    border-radius: 2px; pointer-events: none;
+    z-index: 600; animation: confettiFall 3s ease-out forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loading-screen">
+  <div class="load-logo">Dots & Boxes</div>
+  <div class="load-sub">The classic strategy game</div>
+  <div class="dot-loader">
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <div class="load-bar-wrap"><div class="load-bar"></div></div>
+</div>
+
+<!-- INTRO SCREEN -->
+<div id="intro-screen" class="screen">
+  <div class="game-title">Dots & Boxes</div>
+  <div class="game-tagline">Connect · Complete · Conquer</div>
+
+  <div class="mode-cards">
+    <div class="mode-card" id="card-cpu" onclick="selectMode('cpu')">
+      <div class="mode-icon">🤖</div>
+      <div class="mode-name">vs Computer</div>
+      <div class="mode-desc">Challenge the AI</div>
+    </div>
+    <div class="mode-card" id="card-mp" onclick="selectMode('mp')">
+      <div class="mode-icon">👥</div>
+      <div class="mode-name">vs Players</div>
+      <div class="mode-desc">2 to 4 players</div>
+    </div>
+  </div>
+
+  <!-- CPU Config -->
+  <div class="config-panel" id="cpu-panel" style="display:none">
+    <div class="panel-title">⚙️ Game Setup</div>
+    <div class="section">
+      <div class="section-label">Your Name</div>
+      <div class="player-input-row">
+        <div class="player-dot" id="human-dot" style="background:#e94560" onclick="openColorPicker(0, event)"></div>
+        <input class="player-name-input" id="human-name" placeholder="Enter your name" maxlength="14" value="Player 1">
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Difficulty</div>
+      <div class="difficulty-btns">
+        <button class="diff-btn selected" id="diff-easy" onclick="setDiff('easy')">😊 Easy</button>
+        <button class="diff-btn" id="diff-hard" onclick="setDiff('hard')">💀 Hard</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Grid Size</div>
+      <div class="grid-select" id="cpu-grid">
+        <button class="grid-btn" onclick="setGrid(4,'cpu')">4×4</button>
+        <button class="grid-btn selected" onclick="setGrid(6,'cpu')">6×6</button>
+        <button class="grid-btn" onclick="setGrid(8,'cpu')">8×8</button>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">▶ Start Game</button>
+  </div>
+
+  <!-- MP Config -->
+  <div class="config-panel" id="mp-panel" style="display:none">
+    <div class="panel-title">⚙️ Game Setup</div>
+    <div class="section">
+      <div class="section-label">Number of Players</div>
+      <div class="player-count-btns">
+        <button class="pc-btn" onclick="setPlayerCount(2)">2</button>
+        <button class="pc-btn" onclick="setPlayerCount(3)">3</button>
+        <button class="pc-btn" onclick="setPlayerCount(4)">4</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-label">Player Names & Colors</div>
+      <div class="player-inputs" id="player-inputs"></div>
+    </div>
+    <div class="section">
+      <div class="section-label">Grid Size</div>
+      <div class="grid-select" id="mp-grid">
+        <button class="grid-btn" onclick="setGrid(4,'mp')">4×4</button>
+        <button class="grid-btn selected" onclick="setGrid(6,'mp')">6×6</button>
+        <button class="grid-btn" onclick="setGrid(8,'mp')">8×8</button>
+      </div>
+    </div>
+    <button class="start-btn" onclick="startGame()">▶ Start Game</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <div class="game-header">
+    <div class="game-logo">Dots & Boxes</div>
+    <button class="back-btn" onclick="goHome()">← Menu</button>
+  </div>
+  <div class="score-bar" id="score-bar"></div>
+  <div class="game-canvas-wrap">
+    <canvas id="gameCanvas"></canvas>
+  </div>
+  <div class="turn-banner" id="turn-banner"></div>
+</div>
+
+<!-- WIN MODAL -->
+<div class="modal-overlay" id="win-modal">
+  <div class="modal-box">
+    <div class="win-trophy" id="win-trophy">🏆</div>
+    <div class="win-label" id="win-label">Winner</div>
+    <div class="win-name" id="win-name">Player 1</div>
+    <div class="win-scores" id="win-scores"></div>
+    <div class="modal-btns">
+      <button class="modal-btn" onclick="goHome()">🏠 Menu</button>
+      <button class="modal-btn primary" onclick="playAgain()">▶ Play Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Color Picker -->
+<div class="color-picker-popup" id="color-picker"></div>
+
+<script>
+// ─── CONSTANTS ───
+const COLORS = [
+  '#e94560','#4ecdc4','#f5a623','#a29bfe',
+  '#fd79a8','#55efc4','#fdcb6e','#74b9ff',
+  '#e17055','#00cec9','#6c5ce7','#00b894'
+];
+const CPU_NAMES = ['Nova AI','Byte Bot','R2-D2','HAL 9000'];
+
+// ─── STATE ───
+let mode = null;
+let difficulty = 'easy';
+let gridSize = 6; // dots per side
+let players = [];
+let cpuPlayerIdx = -1;
+let hLines = [], vLines = [];
+let boxes = [];
+let currentPlayer = 0;
+let gameActive = false;
+let cpuPanel_grid = 6, mpPanel_grid = 6;
+let cpuColorIdx = 0;
+let activeColorTarget = -1;
+
+// ─── LOADING ───
+setTimeout(() => {
+  const ls = document.getElementById('loading-screen');
+  ls.classList.add('fade-out');
+  setTimeout(() => {
+    ls.style.display = 'none';
+    showScreen('intro-screen');
+  }, 800);
+}, 2800);
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── INTRO LOGIC ───
+function selectMode(m) {
+  mode = m;
+  document.getElementById('card-cpu').classList.toggle('selected', m === 'cpu');
+  document.getElementById('card-mp').classList.toggle('selected', m === 'mp');
+  document.getElementById('cpu-panel').style.display = m === 'cpu' ? 'block' : 'none';
+  document.getElementById('mp-panel').style.display = m === 'mp' ? 'block' : 'none';
+  if (m === 'mp') setPlayerCount(2);
+  // select default grid
+  if (m === 'cpu') updateGridBtns('cpu-grid', 6);
+  if (m === 'mp') updateGridBtns('mp-grid', 6);
+  gridSize = 6;
+}
+
+function setDiff(d) {
+  difficulty = d;
+  document.getElementById('diff-easy').classList.toggle('selected', d === 'easy');
+  document.getElementById('diff-hard').classList.toggle('selected', d === 'hard');
+}
+
+function setGrid(n, panel) {
+  gridSize = n;
+  updateGridBtns(panel + '-grid', n);
+}
+
+function updateGridBtns(containerId, selected) {
+  document.querySelectorAll('#' + containerId + ' .grid-btn').forEach(b => {
+    b.classList.toggle('selected', b.textContent.startsWith(selected + '×'));
+  });
+}
+
+function setPlayerCount(n) {
+  document.querySelectorAll('.pc-btn').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.textContent) === n);
+  });
+  const container = document.getElementById('player-inputs');
+  container.innerHTML = '';
+  const defaultColors = ['#e94560','#4ecdc4','#f5a623','#a29bfe'];
+  for (let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.className = 'player-input-row';
+    row.innerHTML = `
+      <div class="player-num">P${i+1}</div>
+      <div class="player-dot" id="mp-dot-${i}" style="background:${defaultColors[i]}"
+           onclick="openColorPicker(${i}, event)" data-color="${defaultColors[i]}"></div>
+      <input class="player-name-input" id="mp-name-${i}" placeholder="Player ${i+1}" maxlength="14" value="Player ${i+1}">
+    `;
+    container.appendChild(row);
+  }
+}
+
+// ─── COLOR PICKER ───
+function openColorPicker(idx, e) {
+  activeColorTarget = idx;
+  const picker = document.getElementById('color-picker');
+  picker.innerHTML = '';
+  COLORS.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'cp-swatch';
+    sw.style.background = c;
+    sw.onclick = () => applyColor(c);
+    picker.appendChild(sw);
+  });
+  const rect = e.target.getBoundingClientRect();
+  picker.style.top = (rect.bottom + 6 + window.scrollY) + 'px';
+  picker.style.left = Math.min(rect.left, window.innerWidth - 190) + 'px';
+  picker.classList.add('show');
+  setTimeout(() => document.addEventListener('click', closePicker, { once: true }), 10);
+}
+
+function applyColor(color) {
+  if (mode === 'cpu') {
+    document.getElementById('human-dot').style.background = color;
+    document.getElementById('human-dot').dataset.color = color;
+  } else {
+    const dot = document.getElementById('mp-dot-' + activeColorTarget);
+    if (dot) { dot.style.background = color; dot.dataset.color = color; }
+  }
+  closePicker();
+}
+
+function closePicker() {
+  document.getElementById('color-picker').classList.remove('show');
+}
+
+// ─── START GAME ───
+function startGame() {
+  if (!mode) { alert('Please choose a game mode!'); return; }
+
+  players = [];
+  if (mode === 'cpu') {
+    const hDot = document.getElementById('human-dot');
+    const humanColor = hDot.dataset.color || hDot.style.background || '#e94560';
+    const humanName = document.getElementById('human-name').value.trim() || 'Player 1';
+    const cpuColor = COLORS.find(c => c !== humanColor) || '#4ecdc4';
+    players = [
+      { name: humanName, color: humanColor, score: 0, isAI: false },
+      { name: difficulty === 'hard' ? 'HAL 9000' : 'Nova AI', color: cpuColor, score: 0, isAI: true }
+    ];
+    cpuPlayerIdx = 1;
+  } else {
+    const n = document.querySelectorAll('#player-inputs .player-input-row').length || 2;
+    for (let i = 0; i < n; i++) {
+      const dot = document.getElementById('mp-dot-' + i);
+      const color = dot ? (dot.dataset.color || dot.style.background) : COLORS[i];
+      const name = (document.getElementById('mp-name-' + i)?.value.trim()) || ('Player ' + (i+1));
+      players.push({ name, color, score: 0, isAI: false });
+    }
+    cpuPlayerIdx = -1;
+  }
+
+  initBoard();
+  buildScoreBar();
+  showScreen('game-screen');
+  gameActive = true;
+  currentPlayer = 0;
+  updateTurnBanner();
+  renderGame();
+  if (players[currentPlayer].isAI) setTimeout(doCpuMove, 800);
+}
+
+// ─── BOARD INIT ───
+function initBoard() {
+  const n = gridSize;
+  hLines = Array.from({ length: n }, () => new Array(n - 1).fill(null));
+  vLines = Array.from({ length: n - 1 }, () => new Array(n).fill(null));
+  boxes = Array.from({ length: n - 1 }, () => new Array(n - 1).fill(null));
+  players.forEach(p => p.score = 0);
+}
+
+// ─── SCORE BAR ───
+function buildScoreBar() {
+  const bar = document.getElementById('score-bar');
+  bar.innerHTML = '';
+  players.forEach((p, i) => {
+    const card = document.createElement('div');
+    card.className = 'score-card' + (i === 0 ? ' active-turn' : '');
+    card.id = 'sc-' + i;
+    card.style.setProperty('--player-color', p.color);
+    card.style.setProperty('--player-glow', p.color + '55');
+    card.innerHTML = `
+      <div class="score-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+      <div class="score-info">
+        <div class="score-name">${p.name}${p.isAI ? ' 🤖' : ''}</div>
+        <div class="score-num" id="score-${i}">0</div>
+      </div>
+      <div class="turn-indicator" style="background:${p.color}"></div>
+    `;
+    bar.appendChild(card);
+  });
+}
+
+function updateScoreBar() {
+  players.forEach((p, i) => {
+    document.getElementById('score-' + i).textContent = p.score;
+    const card = document.getElementById('sc-' + i);
+    card.classList.toggle('active-turn', i === currentPlayer);
+  });
+}
+
+function updateTurnBanner() {
+  const p = players[currentPlayer];
+  const banner = document.getElementById('turn-banner');
+  banner.style.color = p.color;
+  banner.textContent = p.isAI ? `${p.name} is thinking...` : `${p.name}'s turn`;
+}
+
+// ─── CANVAS RENDERING ───
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let CELL, MARGIN, DOT_R;
+
+function getCanvasSize() {
+  const maxW = Math.min(window.innerWidth - 32, 660);
+  const maxH = window.innerHeight - 200;
+  const maxGrid = Math.min(maxW, maxH);
+  return maxGrid;
+}
+
+function computeLayout() {
+  const sz = getCanvasSize();
+  canvas.width = sz; canvas.height = sz;
+  MARGIN = sz * 0.06;
+  CELL = (sz - MARGIN * 2) / (gridSize - 1);
+  DOT_R = Math.max(5, CELL * 0.10);
+}
+
+function dotPos(r, c) {
+  return { x: MARGIN + c * CELL, y: MARGIN + r * CELL };
+}
+
+function renderGame() {
+  computeLayout();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Boxes
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (boxes[r][c] !== null) {
+        const p = dotPos(r, c);
+        const pr = dotPos(r + 1, c + 1);
+        ctx.fillStyle = players[boxes[r][c]].color + '55';
+        ctx.fillRect(p.x, p.y, pr.x - p.x, pr.y - p.y);
+        // initial
+        ctx.fillStyle = players[boxes[r][c]].color;
+        ctx.font = `bold ${CELL * 0.4}px Fredoka One, cursive`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(players[boxes[r][c]].name[0].toUpperCase(),
+          p.x + CELL / 2, p.y + CELL / 2);
+      }
+    }
+  }
+
+  // Horizontal lines
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      const p1 = dotPos(r, c), p2 = dotPos(r, c + 1);
+      if (hLines[r][c] !== null) {
+        ctx.strokeStyle = players[hLines[r][c]].color;
+        ctx.lineWidth = Math.max(4, CELL * 0.12);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      } else {
+        // ghost line
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = Math.max(2, CELL * 0.06);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+  }
+
+  // Vertical lines
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const p1 = dotPos(r, c), p2 = dotPos(r + 1, c);
+      if (vLines[r][c] !== null) {
+        ctx.strokeStyle = players[vLines[r][c]].color;
+        ctx.lineWidth = Math.max(4, CELL * 0.12);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = Math.max(2, CELL * 0.06);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+      }
+    }
+  }
+
+  // Dots
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      const p = dotPos(r, c);
+      ctx.beginPath(); ctx.arc(p.x, p.y, DOT_R, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+    }
+  }
+}
+
+// ─── HOVER EFFECT ───
+let hoverLine = null;
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!gameActive || players[currentPlayer].isAI) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  hoverLine = getClosestLine(mx, my);
+  renderGameWithHover();
+});
+
+canvas.addEventListener('mouseleave', () => { hoverLine = null; renderGame(); });
+
+canvas.addEventListener('click', (e) => {
+  if (!gameActive || players[currentPlayer].isAI) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const line = getClosestLine(mx, my);
+  if (line) handleLineClick(line);
+});
+
+canvas.addEventListener('touchstart', (e) => {
+  if (!gameActive || players[currentPlayer].isAI) return;
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const touch = e.touches[0];
+  const mx = (touch.clientX - rect.left) * (canvas.width / rect.width);
+  const my = (touch.clientY - rect.top) * (canvas.height / rect.height);
+  const line = getClosestLine(mx, my);
+  if (line) handleLineClick(line);
+}, { passive: false });
+
+function getClosestLine(mx, my) {
+  let best = null, bestDist = CELL * 0.45;
+  // Horizontal
+  for (let r = 0; r < gridSize; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (hLines[r][c] !== null) continue;
+      const p1 = dotPos(r, c), p2 = dotPos(r, c + 1);
+      const cx = (p1.x + p2.x) / 2, cy = p1.y;
+      const dist = Math.abs(my - cy) + Math.max(0, Math.abs(mx - cx) - CELL / 2);
+      if (dist < bestDist) { bestDist = dist; best = { type: 'h', r, c }; }
+    }
+  }
+  // Vertical
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize; c++) {
+      if (vLines[r][c] !== null) continue;
+      const p1 = dotPos(r, c), p2 = dotPos(r + 1, c);
+      const cx = p1.x, cy = (p1.y + p2.y) / 2;
+      const dist = Math.abs(mx - cx) + Math.max(0, Math.abs(my - cy) - CELL / 2);
+      if (dist < bestDist) { bestDist = dist; best = { type: 'v', r, c }; }
+    }
+  }
+  return best;
+}
+
+function renderGameWithHover() {
+  renderGame();
+  if (!hoverLine) return;
+  const p = players[currentPlayer];
+  ctx.strokeStyle = p.color + 'aa';
+  ctx.lineWidth = Math.max(4, CELL * 0.12);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  if (hoverLine.type === 'h') {
+    const p1 = dotPos(hoverLine.r, hoverLine.c), p2 = dotPos(hoverLine.r, hoverLine.c + 1);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+  } else {
+    const p1 = dotPos(hoverLine.r, hoverLine.c), p2 = dotPos(hoverLine.r + 1, hoverLine.c);
+    ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+  }
+  ctx.stroke();
+}
+
+// ─── GAME LOGIC ───
+function handleLineClick(line) {
+  if (!gameActive) return;
+  if (line.type === 'h') {
+    if (hLines[line.r][line.c] !== null) return;
+    hLines[line.r][line.c] = currentPlayer;
+  } else {
+    if (vLines[line.r][line.c] !== null) return;
+    vLines[line.r][line.c] = currentPlayer;
+  }
+
+  const scored = checkBoxes(line);
+  renderGame();
+  updateScoreBar();
+
+  if (isBoardFull()) { endGame(); return; }
+
+  if (!scored) {
+    currentPlayer = (currentPlayer + 1) % players.length;
+  }
+  updateTurnBanner();
+
+  if (players[currentPlayer].isAI) {
+    gameActive = false;
+    setTimeout(doCpuMove, 600);
+  }
+}
+
+function checkBoxes(lastLine) {
+  let scored = false;
+  for (let r = 0; r < gridSize - 1; r++) {
+    for (let c = 0; c < gridSize - 1; c++) {
+      if (boxes[r][c] !== null) continue;
+      if (isBoxComplete(r, c)) {
+        boxes[r][c] = currentPlayer;
+        players[currentPlayer].score++;
+        scored = true;
+      }
+    }
+  }
+  return scored;
+}
+
+function isBoxComplete(r, c) {
+  return hLines[r][c] !== null &&
+         hLines[r + 1][c] !== null &&
+         vLines[r][c] !== null &&
+         vLines[r][c + 1] !== null;
+}
+
+function boxSides(r, c) {
+  let n = 0;
+  if (hLines[r][c] !== null) n++;
+  if (hLines[r + 1][c] !== null) n++;
+  if (vLines[r][c] !== null) n++;
+  if (vLines[r][c + 1] !== null) n++;
+  return n;
+}
+
+function isBoardFull() {
+  for (let r = 0; r < gridSize; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (hLines[r][c] === null) return false;
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize; c++)
+      if (vLines[r][c] === null) return false;
+  return true;
+}
+
+function getAllMoves() {
+  const moves = [];
+  for (let r = 0; r < gridSize; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (hLines[r][c] === null) moves.push({ type: 'h', r, c });
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize; c++)
+      if (vLines[r][c] === null) moves.push({ type: 'v', r, c });
+  return moves;
+}
+
+// ─── AI ───
+function doCpuMove() {
+  gameActive = true;
+  const move = difficulty === 'hard' ? hardAI() : easyAI();
+  if (move) handleLineClick(move);
+}
+
+function easyAI() {
+  const moves = getAllMoves();
+  return moves[Math.floor(Math.random() * moves.length)];
+}
+
+function hardAI() {
+  const moves = getAllMoves();
+  // 1. Take any box with 3 sides
+  for (const m of moves) {
+    applyMove(m);
+    let score = 0;
+    for (let r = 0; r < gridSize - 1; r++)
+      for (let c = 0; c < gridSize - 1; c++)
+        if (boxes[r][c] === null && isBoxComplete(r, c)) score++;
+    undoMove(m);
+    if (score > 0) return m;
+  }
+  // 2. Avoid giving opponent boxes (don't play 3rd side)
+  const safe = moves.filter(m => !creates3rdSide(m));
+  if (safe.length > 0) return safe[Math.floor(Math.random() * safe.length)];
+  // 3. Minimize damage - pick move that gives fewest boxes
+  let best = moves[0], bestGive = Infinity;
+  for (const m of moves) {
+    const give = countBoxesGiven(m);
+    if (give < bestGive) { bestGive = give; best = m; }
+  }
+  return best;
+}
+
+function creates3rdSide(m) {
+  applyMove(m);
+  let creates = false;
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (boxes[r][c] === null && boxSides(r, c) === 3) { creates = true; break; }
+  undoMove(m);
+  return creates;
+}
+
+function countBoxesGiven(m) {
+  applyMove(m);
+  let n = 0;
+  for (let r = 0; r < gridSize - 1; r++)
+    for (let c = 0; c < gridSize - 1; c++)
+      if (boxes[r][c] === null && boxSides(r, c) === 3) n++;
+  undoMove(m);
+  return n;
+}
+
+function applyMove(m) {
+  if (m.type === 'h') hLines[m.r][m.c] = currentPlayer;
+  else vLines[m.r][m.c] = currentPlayer;
+}
+
+function undoMove(m) {
+  if (m.type === 'h') hLines[m.r][m.c] = null;
+  else vLines[m.r][m.c] = null;
+}
+
+// ─── END GAME ───
+function endGame() {
+  gameActive = false;
+  let winner = null, maxScore = -1, tied = false;
+  players.forEach((p, i) => {
+    if (p.score > maxScore) { maxScore = p.score; winner = i; tied = false; }
+    else if (p.score === maxScore) tied = true;
+  });
+
+  const modal = document.getElementById('win-modal');
+  const trophy = document.getElementById('win-trophy');
+  const label = document.getElementById('win-label');
+  const name = document.getElementById('win-name');
+  const scores = document.getElementById('win-scores');
+
+  if (tied) {
+    trophy.textContent = '🤝';
+    label.textContent = "It's a Tie!";
+    name.textContent = 'Well Played!';
+    name.style.color = '#f5a623';
+  } else {
+    trophy.textContent = '🏆';
+    label.textContent = 'Winner!';
+    name.textContent = players[winner].name;
+    name.style.color = players[winner].color;
+    spawnConfetti(players[winner].color);
+  }
+
+  scores.innerHTML = '';
+  const sorted = [...players].sort((a, b) => b.score - a.score);
+  sorted.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'win-score-row';
+    row.innerHTML = `
+      <div class="win-dot" style="background:${p.color}"></div>
+      <div class="win-pname">${p.name}${p.isAI ? ' 🤖' : ''}</div>
+      <div class="win-pscore" style="color:${p.color}">${p.score}</div>
+    `;
+    scores.appendChild(row);
+  });
+
+  modal.classList.add('show');
+}
+
+function spawnConfetti(mainColor) {
+  const colors = [mainColor, '#f5a623', '#4ecdc4', '#ffffff', '#a29bfe'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left: ${Math.random() * 100}vw;
+      top: -10px;
+      background: ${colors[Math.floor(Math.random() * colors.length)]};
+      width: ${6 + Math.random() * 10}px;
+      height: ${6 + Math.random() * 10}px;
+      border-radius: ${Math.random() > 0.5 ? '50%' : '2px'};
+      animation-duration: ${2 + Math.random() * 2}s;
+      animation-delay: ${Math.random() * 0.8}s;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 5000);
+  }
+}
+
+// ─── NAVIGATION ───
+function goHome() {
+  gameActive = false;
+  document.getElementById('win-modal').classList.remove('show');
+  // reset
+  mode = null;
+  document.getElementById('card-cpu').classList.remove('selected');
+  document.getElementById('card-mp').classList.remove('selected');
+  document.getElementById('cpu-panel').style.display = 'none';
+  document.getElementById('mp-panel').style.display = 'none';
+  showScreen('intro-screen');
+}
+
+function playAgain() {
+  document.getElementById('win-modal').classList.remove('show');
+  initBoard();
+  buildScoreBar();
+  currentPlayer = 0;
+  gameActive = true;
+  updateTurnBanner();
+  renderGame();
+  if (players[currentPlayer].isAI) setTimeout(doCpuMove, 800);
+}
+
+window.addEventListener('resize', () => { if (document.getElementById('game-screen').classList.contains('active')) renderGame(); });
+</script>
+</body>
+</html>
